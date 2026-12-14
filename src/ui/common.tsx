@@ -1,15 +1,34 @@
 import { useState, type ReactNode } from 'react';
 import type { Club } from '../engine/types';
+import { useStore } from '../store';
 
 export function Stars({ value, max = 5 }: { value: number; max?: number }) {
-  const full = Math.floor(value);
-  const half = value - full >= 0.5;
+  // Drawn as two layered rows of full stars, so half stars work in every font.
+  const pct = (Math.max(0, Math.min(max, value)) / max) * 100;
   return (
-    <span className="tracking-tight text-brassdk" aria-label={`${value} na ${max}`}>
-      {'★'.repeat(full)}
-      {half ? '⯪' : ''}
-      <span className="opacity-25">{'★'.repeat(max - full - (half ? 1 : 0))}</span>
+    <span className="relative inline-block whitespace-nowrap leading-none tracking-tight" aria-label={`${value} na ${max}`}>
+      <span className="text-brassdk opacity-25">{'★'.repeat(max)}</span>
+      <span className="absolute inset-y-0 left-0 overflow-hidden text-brassdk" style={{ width: `${pct}%` }} aria-hidden>
+        {'★'.repeat(max)}
+      </span>
     </span>
+  );
+}
+
+/** The main weekly action. Always in the top right corner, on the desk and on every sheet. */
+export function EndWeekButton() {
+  const { game, busy, advance } = useStore();
+  if (!game) return null;
+  const done = game.seasonOver || game.sacked;
+  return (
+    <button
+      type="button"
+      disabled={busy || done}
+      onClick={advance}
+      className="min-h-11 shrink-0 whitespace-nowrap rounded bg-brass px-5 font-semibold text-felt active:brightness-95 disabled:opacity-40"
+    >
+      {done ? (game.sacked ? 'Koniec kariery' : 'Koniec sezonu') : busy ? 'Symulacja…' : 'Zakończ tydzień →'}
+    </button>
   );
 }
 
@@ -75,9 +94,10 @@ export function Sheet({ title, onClose, children, back = 'Wróć' }: { title: st
         <button type="button" onClick={onClose} className="rounded px-2 py-2 text-sm font-semibold text-brass active:bg-railhi" aria-label={back}>
           ← {back}
         </button>
-        <h1 className="m-0 truncate font-serif text-lg font-medium text-paper">{title}</h1>
+        <h1 className="m-0 min-w-0 flex-1 truncate font-serif text-lg font-medium text-paper">{title}</h1>
+        <EndWeekButton />
       </div>
-      <div className="px-4 pb-12 pt-4 sm:px-6">{children}</div>
+      <div className="mx-auto max-w-[1400px] px-4 pb-12 pt-4 sm:px-6 lg:px-8">{children}</div>
     </div>
   );
 }

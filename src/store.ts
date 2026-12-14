@@ -97,7 +97,7 @@ export const useStore = create<Store>((setS, getS) => ({
       const report = next.fixtures.find(
         (f) => f.week === game.week && f.result?.report && (f.homeId === next.userClubId || f.awayId === next.userClubId),
       );
-      setS({ game: next, busy: false, overlay: report ? { kind: 'report', fixtureId: report.id } : getS().overlay });
+      setS({ game: next, busy: false, overlay: report ? { kind: 'report', fixtureId: report.id } : null });
       void persist(next);
     }, 30);
   },

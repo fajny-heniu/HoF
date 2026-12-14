@@ -26,6 +26,16 @@ export interface ReportContext {
 const name = (p: Player | undefined) => (p ? `${p.firstName[0]}. ${p.lastName}` : 'ktoś');
 const surname = (p: Player | undefined) => (p ? p.lastName : 'ktoś');
 
+
+/** Club nicknames that are plural nouns ("Czarni", "Błękitni") need plural verbs. */
+const PLURAL_NICKS = new Set(['Czarni', 'Błękitni']);
+function vb(nick: string, verb: string): string {
+  if (!PLURAL_NICKS.has(nick)) return verb;
+  if (verb.endsWith('uje')) return verb.slice(0, -3) + 'ują';
+  if (verb.endsWith('a')) return verb + 'ją';
+  return verb;
+}
+
 export function buildReport(ctx: ReportContext): MatchReport {
   const { result, home, away, userSide, rng } = ctx;
   const user = userSide === 'home' ? home : away;
@@ -42,7 +52,7 @@ export function buildReport(ctx: ReportContext): MatchReport {
       attendance: 0,
       headline: lostByUser
         ? `Walkower! ${user.nick} bez młodzieżowca w składzie, trzy punkty dla rywala`
-        : `${user.nick} wygrywa walkowerem, rywal nie wystawił młodzieżowca`,
+        : `${user.nick} ${vb(user.nick, 'wygrywa')} walkowerem, rywal nie wystawił młodzieżowca`,
       narrative: [
         lostByUser
           ? 'Mecz nie odbył się zgodnie z planem: w kadrze zabrakło zdrowego polskiego młodzieżowca do 21 lat. Komisja przyznała walkower 0:3.'
@@ -69,19 +79,19 @@ export function buildReport(ctx: ReportContext): MatchReport {
   const trailed = wasTrailing(goals, userSide);
 
   let headline: string;
-  if (hatTrick) headline = rng.pick([`Hat-trick! ${surname(p(hatTrick[0]))} trafia trzy razy, ${user.nick} wygrywa ${us_}`, `Trzy gole i hat-trick: ${surname(p(hatTrick[0]))} rozbija rywala`]);
+  if (hatTrick) headline = rng.pick([`Hat-trick! ${surname(p(hatTrick[0]))} trafia trzy razy, ${user.nick} ${vb(user.nick, 'wygrywa')} ${us_}`, `Trzy gole i hat-trick: ${surname(p(hatTrick[0]))} rozbija rywala`]);
   else if (lateDecider && outcome === 'win') headline = rng.pick([`Zwycięstwo w ostatniej chwili, bohater: ${surname(p(lastGoal.playerId))}`, `${surname(p(lastGoal.playerId))} w ${lastGoal.minute > 90 ? 'doliczonym czasie' : 'końcówce'} daje trzy punkty`]);
   else if (lateDecider && outcome === 'draw') headline = `${surname(p(lastGoal.playerId))} ratuje punkt w ${lastGoal.minute > 90 ? 'doliczonym czasie' : 'końcówce'}`;
-  else if (youthScorer && outcome !== 'loss') headline = rng.pick([`Wychowanek ${youthScorer.lastName} ${outcome === 'win' ? 'daje zwycięstwo' : 'ratuje remis'}`, `Młodzież gra! ${youthScorer.lastName} trafia, ${user.nick} ${outcome === 'win' ? 'wygrywa' : 'remisuje'}`]);
-  else if (outcome === 'win' && trailed) headline = rng.pick([`Odwrócone losy meczu, ${user.nick} wygrywa ${us_}`, `Odrobione straty! ${user.nick} wygrywa ${us_}`]);
-  else if (outcome === 'win' && ug - og >= 3) headline = rng.pick([`Pogrom! ${user.nick} wygrywa ${us_}`, `Koncert gry, ${user.nick} rozbija rywala ${us_}`]);
-  else if (outcome === 'win' && ctx.oppPos > 0 && ctx.oppPos + 6 <= ctx.userPos) headline = `Sensacja! ${user.nick} ogrywa faworyta ${us_}`;
-  else if (outcome === 'win') headline = rng.pick([`${user.nick} pokonuje rywala ${us_}`, `Trzy punkty zostają w klubie: ${user.nick} – ${opp.nick} ${score}`, `${user.nick} wygrywa, ${opp.nick} wraca z niczym`]);
+  else if (youthScorer && outcome !== 'loss') headline = rng.pick([`Wychowanek ${youthScorer.lastName} ${outcome === 'win' ? 'daje zwycięstwo' : 'ratuje remis'}`, `Młodzież gra! ${youthScorer.lastName} trafia, ${user.nick} ${vb(user.nick, outcome === 'win' ? 'wygrywa' : 'remisuje')}`]);
+  else if (outcome === 'win' && trailed) headline = rng.pick([`Odwrócone losy meczu, ${user.nick} ${vb(user.nick, 'wygrywa')} ${us_}`, `Odrobione straty! ${user.nick} ${vb(user.nick, 'wygrywa')} ${us_}`]);
+  else if (outcome === 'win' && ug - og >= 3) headline = rng.pick([`Pogrom! ${user.nick} ${vb(user.nick, 'wygrywa')} ${us_}`, `Koncert gry, ${user.nick} ${vb(user.nick, 'rozbija')} rywala ${us_}`]);
+  else if (outcome === 'win' && ctx.oppPos > 0 && ctx.oppPos + 6 <= ctx.userPos) headline = `Sensacja! ${user.nick} ${vb(user.nick, 'ogrywa')} faworyta ${us_}`;
+  else if (outcome === 'win') headline = rng.pick([`${user.nick} ${vb(user.nick, 'pokonuje')} rywala ${us_}`, `Trzy punkty zostają w klubie: ${user.nick} – ${opp.nick} ${score}`, `${user.nick} ${vb(user.nick, 'wygrywa')}, ${opp.nick} ${vb(opp.nick, 'wraca')} z niczym`]);
   else if (outcome === 'draw' && ug === 0) headline = rng.pick([`Bez bramek: ${home.nick} – ${away.nick} 0:0`, `Bezbramkowy remis, ${user.nick} i ${opp.nick} dzielą się punktami`]);
   else if (outcome === 'draw') headline = rng.pick([`Podział punktów, ${score}`, `${user.nick} i ${opp.nick} bez rozstrzygnięcia`]);
   else if (ctx.userLosingStreak >= 2) headline = `Kryzys się pogłębia: ${ctx.userLosingStreak + 1}. porażka z rzędu`;
-  else if (og - ug >= 3) headline = rng.pick([`Kompromitacja! ${user.nick} przegrywa ${us_}`, `Lanie! ${home.nick} – ${away.nick} ${score}`]);
-  else headline = rng.pick([`Zimny prysznic, ${user.nick} przegrywa ${us_}`, `${user.nick} bez punktów, ${opp.nick} wygrywa ${og}:${ug}`]);
+  else if (og - ug >= 3) headline = rng.pick([`Kompromitacja! ${user.nick} ${vb(user.nick, 'przegrywa')} ${us_}`, `Lanie! ${home.nick} – ${away.nick} ${score}`]);
+  else headline = rng.pick([`Zimny prysznic, ${user.nick} ${vb(user.nick, 'przegrywa')} ${us_}`, `${user.nick} bez punktów, ${opp.nick} ${vb(opp.nick, 'wygrywa')} ${og}:${ug}`]);
 
   // --- Narrative ---------------------------------------------------------
   const sideWord = (s: 'home' | 'away', nom = true) => (s === 'home' ? (nom ? 'gospodarze' : 'gospodarzy') : nom ? 'goście' : 'gości');

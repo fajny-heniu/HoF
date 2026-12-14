@@ -173,7 +173,7 @@ function ReportSheet({ fixtureId }: { fixtureId: string }) {
 
   return (
     <Sheet title={`${f.round}. kolejka`} onClose={() => open(null)} back="Biurko">
-      <div className="grid max-w-6xl gap-6 lg:grid-cols-[1.5fr_1fr]">
+      <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
         <article className="torn self-start -rotate-[0.4deg] bg-news px-5 pb-8 pt-5 text-[#1E1C18] shadow-[0_12px_28px_rgba(0,0,0,.4)] sm:px-8">
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-b-[3px] border-double border-[#1E1C18] pb-2">
             <span className="font-serif text-2xl font-black tracking-tight">Kurier Ligowy</span>
@@ -304,7 +304,7 @@ function ReportSheet({ fixtureId }: { fixtureId: string }) {
             </details>
           )}
 
-          <Button onClick={() => open(null)}>Wróć do biurka</Button>
+          <Button variant="ghost" onClick={() => open(null)}>← Wróć do biurka</Button>
         </div>
       </div>
     </Sheet>

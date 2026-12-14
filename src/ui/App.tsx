@@ -10,7 +10,7 @@ import { League } from './League';
 import { ClubTab } from './ClubTab';
 import { Market } from './Market';
 import { Overlays } from './Overlays';
-import { ClubBadge } from './common';
+import { ClubBadge, EndWeekButton } from './common';
 
 const icon = (d: ReactNode) => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
@@ -32,7 +32,7 @@ const TABS: { id: Tab; label: string; long: string; icon: ReactNode }[] = [
 ];
 
 export function App() {
-  const { loaded, init, game, tab, setTab, advance, busy } = useStore();
+  const { loaded, init, game, tab, setTab } = useStore();
   useEffect(() => {
     void init();
   }, [init]);
@@ -42,7 +42,6 @@ export function App() {
 
   const club = userClub(game);
   const unread = game.inbox.filter((m) => !m.read).length;
-  const done = game.seasonOver || game.sacked;
   const round = roundOfWeek(game.week) ?? nextUserFixture(game)?.round;
   const bill = wageBill(game.players, club.id);
   const season = `${game.seasonYear}/${String(game.seasonYear + 1).slice(2)}`;
@@ -92,19 +91,19 @@ export function App() {
 
       <div className="pl-[72px] lg:pl-[232px]">
         <header className="sticky top-0 z-30 flex flex-wrap items-center gap-x-6 gap-y-2 bg-felt/95 px-4 pb-2 pt-3 backdrop-blur lg:static lg:bg-transparent sm:px-6 lg:px-8 lg:pt-7">
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 basis-56">
             <div className="lbl hidden truncate text-brass lg:block">Gabinet dyrektora sportowego · {phaseName(game.week)}</div>
-            <h1 className="m-0 font-serif text-lg font-medium whitespace-nowrap text-paper sm:text-2xl lg:mt-1 lg:text-[34px]">Dzień dobry, Dyrektorze.</h1>
+            <h1 className="m-0 font-serif text-lg font-medium truncate text-paper sm:text-2xl lg:mt-1 2xl:text-[34px]"><span className="lg:hidden">Dzień dobry!</span><span className="hidden lg:inline">Dzień dobry, Dyrektorze.</span></h1>
             <div className="whitespace-nowrap text-[11px] text-sage lg:hidden">
               tydz. {game.week} · {formatWeekDate(game.seasonYear, game.week)}
               {round ? ` · ${round}. kolejka` : ''}
             </div>
           </div>
-          <div className="hidden text-right lg:block">
+          <div className="hidden shrink-0 text-right xl:block">
             <div className="lbl text-sage">Budżet transferowy</div>
             <div className="mt-1 font-mono text-base lg:text-lg">{formatMoney(club.finances.transferBudget)}</div>
           </div>
-          <div className="hidden text-right sm:block">
+          <div className="hidden shrink-0 text-right sm:block">
             <div className="lbl text-sage">Płace / limit</div>
             <div className="mt-1 font-mono text-base lg:text-lg">
               {formatMoney(bill).replace(' zł', '')} / {formatMoney(club.finances.wageLimit)}
@@ -114,14 +113,7 @@ export function App() {
             <div className="lbl text-sage">Zarząd</div>
             <div className="mt-1 font-mono text-base text-brass lg:text-lg">{Math.round(game.boardTrust)}%</div>
           </div>
-          <button
-            type="button"
-            disabled={busy || done}
-            onClick={advance}
-            className="min-h-11 rounded bg-brass px-5 font-semibold text-felt active:brightness-95 disabled:opacity-40"
-          >
-            {done ? (game.sacked ? 'Koniec kariery' : 'Koniec sezonu') : busy ? 'Symulacja…' : 'Zakończ tydzień →'}
-          </button>
+          <EndWeekButton />
         </header>
         <main className="px-4 pb-10 sm:px-6 lg:px-8">
           {tab === 'biuro' && <Office />}

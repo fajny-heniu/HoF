@@ -145,7 +145,9 @@ export const MODEL = {
 
 export function expectedGoals(own: TeamStrength, opp: TeamStrength, home: boolean): number {
   const base = home ? MODEL.homeBase : MODEL.awayBase;
-  return base * Math.pow(own.attack / opp.defence, MODEL.attackExp) * Math.pow(own.midfield / opp.midfield, MODEL.midfieldExp);
+  const raw = base * Math.pow(own.attack / opp.defence, MODEL.attackExp) * Math.pow(own.midfield / opp.midfield, MODEL.midfieldExp);
+  // Soft cap: big mismatches still win comfortably, but 8:0 or 9:0 should stay a rare freak result.
+  return raw <= 2.6 ? raw : Math.min(4.2, 2.6 + (raw - 2.6) * 0.35);
 }
 
 interface SideCtx {
