@@ -237,19 +237,22 @@ function ReportSheet({ fixtureId }: { fixtureId: string }) {
 
           {rep && (
             <section className="bg-[#FFFDF6] p-5 text-ink shadow-[0_10px_24px_rgba(0,0,0,.35)]">
-              <div className="flex justify-between">
-                <span className="lbl text-muted">Faks od trenera</span>
-                <span className="font-mono text-[11px] text-muted">
-                  {coach ? `${coach.firstName[0]}. ${coach.lastName}` : ''}
-                </span>
+              <div className="lbl text-muted">Mail od trenera</div>
+              <div className="mt-2 border-b border-rule pb-2 text-[12px] leading-5 text-muted">
+                <div>
+                  <b className="text-ink">Od:</b> {coach ? `${coach.firstName} ${coach.lastName}` : 'Trener'}
+                </div>
+                <div>
+                  <b className="text-ink">Temat:</b> {home.nick} – {away.nick}: wnioski i oceny
+                </div>
               </div>
-              <div className="mt-2 font-mono text-[13px] leading-7">
+              <div className="mt-2 text-[13px] leading-7">
                 {myRatings.slice(0, 3).map((x) => (
                   <button key={x.playerId} type="button" className="flex w-full justify-between" onClick={() => open({ kind: 'player', id: x.playerId })}>
                     <span>
                       {pl(x.playerId)?.lastName} {pl(x.playerId)?.firstName[0]}. ({POSITION_LABEL[pl(x.playerId)!.position]})
                     </span>
-                    <b>{num(x.rating)}</b>
+                    <b className="font-mono">{num(x.rating)}</b>
                   </button>
                 ))}
                 {injuries.map((e) => (
@@ -258,7 +261,7 @@ function ReportSheet({ fixtureId }: { fixtureId: string }) {
                     <span>uraz · {pl(e.playerId)?.injuryWeeks} tyg.</span>
                   </div>
                 ))}
-                <div className="mt-2 border-t border-dashed border-[#CBBFA3] pt-2 leading-normal">„{rep.coachQuote}”</div>
+                <div className="mt-2 border-t border-rule pt-2 leading-normal">{rep.coachQuote}</div>
               </div>
             </section>
           )}
