@@ -1,10 +1,11 @@
+import type { ReactNode } from 'react';
 import { useStore } from '../store';
 import { clubCoach, squadOf, userClub } from '../engine/season';
 import { PHILOSOPHIES } from '../engine/ratings';
 import { pickLineup, teamStrength } from '../engine/match';
 import { formatMoney, wageBill } from '../engine/economy';
 import { ATTR_LABEL } from '../engine/types';
-import { Button, Card, Pill, SectionTitle, Stars, fitTone } from './common';
+import { Button, Paper, PaperTitle, Stars, Tag, fitTone, num } from './common';
 
 export function ClubTab() {
   const { game, open } = useStore();
@@ -12,91 +13,91 @@ export function ClubTab() {
   const club = userClub(game);
   const coach = clubCoach(game, club.id);
   const squad = squadOf(game, club.id);
-  const lineup = pickLineup(squad, coach);
-  const st = teamStrength(lineup, coach);
+  const st = teamStrength(pickLineup(squad, coach), coach);
   const bill = wageBill(game.players, club.id);
   const phil = coach ? PHILOSOPHIES[coach.philosophy] : undefined;
   const f = club.finances;
+  const season = f.seasonIncome - f.seasonExpenses;
 
   return (
-    <div>
-      <SectionTitle>Trener</SectionTitle>
+    <div className="grid gap-5 lg:grid-cols-2">
       {coach && phil && (
-        <Card>
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <div className="font-semibold">
-                {coach.firstName} {coach.lastName}
+        <Paper>
+          <PaperTitle aside="Pierwszy trener">
+            {coach.firstName} {coach.lastName}
+          </PaperTitle>
+          <div className="text-sm text-muted">
+            {coach.age} l. · {coach.personality} · {formatMoney(coach.wage)}/mies. · umowa do 30.06.{coach.contractEndsSeason + 1}
+          </div>
+          <div className="mt-3 rounded border border-rule bg-paper2 p-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="font-serif text-lg font-bold">
+                {phil.name} <span className="font-mono text-sm font-normal text-muted">{phil.formation}</span>
               </div>
-              <div className="text-xs text-slate-400">
-                {coach.age} l. · {coach.personality} · {formatMoney(coach.wage)}/mies. · umowa do {coach.contractEndsSeason + 1}
-              </div>
+              <Tag tone={fitTone(st.teamFit)}>fit drużyny {Math.round(st.teamFit)}</Tag>
             </div>
-            <Pill tone={fitTone(st.teamFit)}>fit drużyny {Math.round(st.teamFit)}</Pill>
+            <div className="text-sm text-muted">{phil.description}</div>
+            <div className="mt-1 text-sm">Kluczowe cechy: {phil.keyAttrs.map((k) => ATTR_LABEL[k]).join(', ')}</div>
           </div>
-          <div className="mt-3 rounded-xl bg-slate-950 p-3">
-            <div className="text-sm font-semibold">
-              {phil.name} · {phil.formation}
-            </div>
-            <div className="text-sm text-slate-400">{phil.description}</div>
-            <div className="mt-1 text-xs text-slate-400">Kluczowe cechy: {phil.keyAttrs.map((k) => ATTR_LABEL[k]).join(', ')}</div>
+          <div className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1 font-mono text-sm">
+            <Row label="Taktyka" value={coach.tactics} />
+            <Row label="Ludzie" value={coach.manManagement} />
+            <Row label="Rozwój młodych" value={coach.youth} />
+            <Row label="Motywacja" value={coach.motivation} />
           </div>
-          <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
-            <Skill label="Taktyka" v={coach.tactics} />
-            <Skill label="Zarządzanie ludźmi" v={coach.manManagement} />
-            <Skill label="Rozwój młodych" v={coach.youth} />
-            <Skill label="Motywacja" v={coach.motivation} />
+          <div className="mt-3 text-xs text-muted">
+            Mnożnik siły drużyny: <b className="font-mono text-ink">{num(st.multiplier, 2)}</b> (dopasowanie, taktyka, morale, zmęczenie)
           </div>
-          <div className="mt-3 text-xs text-slate-400">
-            Mnożnik siły drużyny: <b className="text-slate-200">{st.multiplier.toFixed(2).replace('.', ',')}</b> (dopasowanie, taktyka, morale, zmęczenie)
-          </div>
-          <Button variant="secondary" className="mt-3 w-full" onClick={() => open({ kind: 'coaches' })}>
+          <Button variant="paper" className="mt-3 w-full" onClick={() => open({ kind: 'coaches' })}>
             Zmień trenera
           </Button>
-        </Card>
+        </Paper>
       )}
 
-      <SectionTitle>Finanse</SectionTitle>
-      <Card>
-        <div className="grid grid-cols-2 gap-3 text-sm">
-          <Money label="Płace (miesięcznie)" value={`${formatMoney(bill)} / ${formatMoney(f.wageLimit)}`} warn={bill > f.wageLimit * 0.95} />
-          <Money label="Budżet transferowy" value={formatMoney(f.transferBudget)} />
-          <Money label="Saldo sezonu" value={formatMoney(f.seasonIncome - f.seasonExpenses)} warn={f.seasonIncome - f.seasonExpenses < -2_000_000} />
-          <Money label="Stan kasy" value={formatMoney(f.balance)} warn={f.balance < 0} />
-        </div>
-        <div className="mt-3 h-2 rounded-full bg-slate-800">
-          <div className={`h-2 rounded-full ${bill > f.wageLimit * 0.95 ? 'bg-amber-500' : 'bg-emerald-500'}`} style={{ width: `${Math.min(100, (bill / f.wageLimit) * 100)}%` }} />
-        </div>
-        <div className="mt-1 text-xs text-slate-500">Wykorzystanie budżetu płacowego: {Math.round((bill / f.wageLimit) * 100)}%</div>
-      </Card>
-
-      <SectionTitle>Klub</SectionTitle>
-      <Card>
-        <div className="grid grid-cols-2 gap-3 text-sm">
-          <Money label="Trudność" value={<Stars value={club.difficulty} />} />
-          <Money label="Reputacja" value={`${club.reputation}/100`} />
-          <Money label="Stadion" value={`${club.stadium.toLocaleString('pl-PL')} miejsc`} />
-          <Money label="Baza kibiców" value={`${club.fanBase}/100`} />
-        </div>
-      </Card>
+      <div className="flex flex-col gap-5">
+        <Paper>
+          <PaperTitle>Finanse</PaperTitle>
+          <div className="grid grid-cols-2 gap-4">
+            <Stat label="Płace miesięcznie" value={`${formatMoney(bill)}`} sub={`limit ${formatMoney(f.wageLimit)}`} warn={bill > f.wageLimit * 0.95} />
+            <Stat label="Budżet transferowy" value={formatMoney(f.transferBudget)} />
+            <Stat label="Saldo sezonu" value={formatMoney(season)} warn={season < -2_000_000} />
+            <Stat label="Stan kasy" value={formatMoney(f.balance)} warn={f.balance < 0} />
+          </div>
+          <div className="mt-4 h-2 rounded bg-rule">
+            <div className={`h-2 rounded ${bill > f.wageLimit * 0.95 ? 'bg-red' : 'bg-green'}`} style={{ width: `${Math.min(100, (bill / f.wageLimit) * 100)}%` }} />
+          </div>
+          <div className="mt-1 text-xs text-muted">Budżet płacowy wykorzystany w {Math.round((bill / f.wageLimit) * 100)}%</div>
+        </Paper>
+        <Paper>
+          <PaperTitle>Klub</PaperTitle>
+          <div className="grid grid-cols-2 gap-4">
+            <Stat label="Trudność" value={<Stars value={club.difficulty} />} />
+            <Stat label="Reputacja" value={`${club.reputation}/100`} />
+            <Stat label="Stadion" value={`${club.stadium.toLocaleString('pl-PL')} miejsc`} />
+            <Stat label="Baza kibiców" value={`${club.fanBase}/100`} />
+          </div>
+          <p className="mb-0 mt-3 text-xs text-muted">Akademia, infrastruktura i reszta sztabu wejdą w kolejnych etapach.</p>
+        </Paper>
+      </div>
     </div>
   );
 }
 
-function Skill({ label, v }: { label: string; v: number }) {
+function Row({ label, value }: { label: string; value: number }) {
   return (
-    <div className="flex items-center justify-between rounded-lg bg-slate-950 px-3 py-2">
-      <span className="text-slate-400">{label}</span>
-      <span className="font-semibold tabular-nums">{v}</span>
+    <div className="flex justify-between border-b border-rule py-1">
+      <span className="font-sans text-muted">{label}</span>
+      <b>{value}</b>
     </div>
   );
 }
 
-function Money({ label, value, warn }: { label: string; value: React.ReactNode; warn?: boolean }) {
+function Stat({ label, value, sub, warn }: { label: string; value: ReactNode; sub?: string; warn?: boolean }) {
   return (
     <div>
-      <div className="text-xs text-slate-400">{label}</div>
-      <div className={`font-semibold ${warn ? 'text-amber-400' : ''}`}>{value}</div>
+      <div className="lbl text-muted">{label}</div>
+      <div className={`mt-1 font-mono text-base ${warn ? 'text-red' : ''}`}>{value}</div>
+      {sub && <div className="text-xs text-muted">{sub}</div>}
     </div>
   );
 }

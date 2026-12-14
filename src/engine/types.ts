@@ -187,6 +187,7 @@ export interface PlayerRating {
 
 export interface MatchReport {
   headline: string;
+  attendance: number;
   narrative: string[];
   coachQuote: string;
   boardReaction: string;

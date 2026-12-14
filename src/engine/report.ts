@@ -39,6 +39,7 @@ export function buildReport(ctx: ReportContext): MatchReport {
   if (result.walkover) {
     const lostByUser = (result.walkover === 'home') !== (userSide === 'home');
     return {
+      attendance: 0,
       headline: lostByUser
         ? `Walkower! ${user.nick} bez młodzieżowca w składzie, trzy punkty dla rywala`
         : `${user.nick} wygrywa walkowerem, rywal nie wystawił młodzieżowca`,
@@ -166,7 +167,7 @@ export function buildReport(ctx: ReportContext): MatchReport {
           ? 'Po końcowym gwizdku słychać gwizdy.'
           : 'Kibice są rozczarowani, ale wspierają drużynę.';
 
-  return { headline, narrative, coachQuote, boardReaction, fansReaction };
+  return { headline, attendance: ctx.attendance, narrative, coachQuote, boardReaction, fansReaction };
 }
 
 function fmt(v: number) {

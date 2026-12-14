@@ -5,7 +5,7 @@ import { fitFor, overall, stars } from '../engine/ratings';
 import { isYouthEligible } from '../engine/match';
 import { formatMoney } from '../engine/economy';
 import { POSITION_LABEL, type Player, type Position } from '../engine/types';
-import { Card, Pill, Stars, fitTone } from './common';
+import { Paper, Stars, Tag, fitTone } from './common';
 
 const ORDER: Position[] = ['GK', 'CB', 'FB', 'DM', 'CM', 'W', 'ST'];
 type Filter = 'all' | 'expiring' | 'youth' | 'out';
@@ -25,7 +25,7 @@ export function Squad() {
 
   return (
     <div>
-      <div className="flex gap-2 overflow-x-auto pb-2">
+      <div className="mb-3 flex gap-2 overflow-x-auto">
         {(
           [
             ['all', 'Wszyscy'],
@@ -38,44 +38,58 @@ export function Squad() {
             key={id}
             type="button"
             onClick={() => setFilter(id)}
-            className={`shrink-0 rounded-full px-3 py-1.5 text-sm ${filter === id ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300'}`}
+            className={`min-h-10 shrink-0 rounded px-3 text-sm ${filter === id ? 'bg-brass font-semibold text-felt' : 'border border-line text-cream'}`}
           >
             {label}
           </button>
         ))}
       </div>
-      <p className="mb-2 text-xs text-slate-500">Kolorowa etykieta to dopasowanie do stylu trenera (0–100).</p>
-      <div className="space-y-1.5">
+      <Paper className="!p-0">
+        <div className="hidden grid-cols-[48px_1fr_56px_120px_96px_90px_64px] gap-3 border-b border-rule px-4 py-2 md:grid">
+          {['Poz.', 'Piłkarz', 'Wiek', 'Pensja', 'Umowa do', 'Ocena', 'Fit'].map((h) => (
+            <span key={h} className="lbl text-muted">
+              {h}
+            </span>
+          ))}
+        </div>
         {squad.map((p) => {
           const f = fit(p);
+          const expiring = p.contract.endsSeason <= game.seasonYear;
           return (
-            <Card key={p.id} onClick={() => open({ kind: 'player', id: p.id })} className="!p-3">
-              <div className="flex items-center gap-3">
-                <div className="w-9 text-center text-xs font-semibold text-slate-400">{POSITION_LABEL[p.position]}</div>
-                <div className="min-w-0 flex-1">
-                  <div className="truncate font-medium">
-                    {p.firstName[0]}. {p.lastName}{' '}
-                    {p.injuryWeeks > 0 && <span title="kontuzja">🩹</span>}
-                    {p.suspended > 0 && <span title="zawieszenie">🟥</span>}
-                    {isYouthEligible(p) && <Pill tone="blue">MŁ</Pill>}
-                  </div>
-                  <div className="text-xs text-slate-400">
-                    {p.age} l. · {formatMoney(p.contract.wage)}/mies. · do {p.contract.endsSeason + 1}
-                    {p.stats.apps > 0 && ` · ${p.stats.apps} m., ${p.stats.goals} g.`}
-                  </div>
-                </div>
-                <div className="text-right">
-                  <div className="text-xs">
-                    <Stars value={stars(overall(p))} />
-                  </div>
-                  <Pill tone={fitTone(f)}>fit {f}</Pill>
-                </div>
-              </div>
-            </Card>
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => open({ kind: 'player', id: p.id })}
+              className="grid w-full grid-cols-[40px_1fr_auto] items-center gap-3 border-t border-rule px-4 py-2.5 text-left first:border-t-0 md:grid-cols-[48px_1fr_56px_120px_96px_90px_64px]"
+            >
+              <span className="font-mono text-xs font-medium text-muted">{POSITION_LABEL[p.position]}</span>
+              <span className="min-w-0">
+                <span className="block truncate font-medium">
+                  {p.firstName} {p.lastName} {p.injuryWeeks > 0 && <Tag tone="red">uraz {p.injuryWeeks} tyg.</Tag>} {p.suspended > 0 && <Tag tone="red">kartka</Tag>}{' '}
+                  {isYouthEligible(p) && <Tag tone="navy">MŁ</Tag>}
+                </span>
+                <span className="block font-mono text-xs text-muted md:hidden">
+                  {p.age} l. · {formatMoney(p.contract.wage)} · do {p.contract.endsSeason + 1}
+                </span>
+              </span>
+              <span className="hidden font-mono text-sm md:block">{p.age}</span>
+              <span className="hidden font-mono text-sm md:block">{formatMoney(p.contract.wage)}</span>
+              <span className={`hidden font-mono text-sm md:block ${expiring ? 'font-medium text-red' : ''}`}>30.06.{p.contract.endsSeason + 1}</span>
+              <span className="hidden text-sm md:block">
+                <Stars value={stars(overall(p))} />
+              </span>
+              <span className="flex items-center justify-end gap-2 md:justify-start">
+                <span className="text-xs md:hidden">
+                  <Stars value={stars(overall(p))} />
+                </span>
+                <Tag tone={fitTone(f)}>{f}</Tag>
+              </span>
+            </button>
           );
         })}
-        {squad.length === 0 && <p className="py-6 text-center text-sm text-slate-500">Brak piłkarzy w tej grupie.</p>}
-      </div>
+        {squad.length === 0 && <p className="m-0 p-6 text-center text-sm text-muted">Brak piłkarzy w tej grupie.</p>}
+      </Paper>
+      <p className="mt-2 text-xs text-sage">Fit to dopasowanie do stylu trenera (0–100). Czerwona data: umowa kończy się po tym sezonie.</p>
     </div>
   );
 }
